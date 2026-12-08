@@ -55,6 +55,10 @@ class SlotContent extends StatelessWidget {
               SizedBox(height: 1.5.h),
               _StaffStrip(state: state),
             ],
+            if (_SlotNotes.hasNotes(state)) ...[
+              SizedBox(height: 3.h),
+              _SlotNotes(state: state),
+            ],
             SizedBox(height: 3.h),
             Divider(height: 1, color: AppColors.borderLight),
             SizedBox(height: 2.h),
@@ -424,6 +428,93 @@ class _StaffPlaceholder extends StatelessWidget {
         Icons.person_outline_rounded,
         size: 24.sp,
         color: AppColors.textSecondary,
+      ),
+    );
+  }
+}
+
+/// Fine print the customer should read before booking: staff choice is only a
+/// preference, and every slot carries the shop's buffer time.
+class _SlotNotes extends StatelessWidget {
+  final SlotLoaded state;
+
+  const _SlotNotes({required this.state});
+
+  static bool _showStaffNote(SlotLoaded state) =>
+      state.model.staffMembers.isNotEmpty;
+
+  static int _bufferMinutes(SlotLoaded state) =>
+      state.model.business.operations.bufferMinutes;
+
+  static bool hasNotes(SlotLoaded state) =>
+      _showStaffNote(state) || _bufferMinutes(state) > 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final buffer = _bufferMinutes(state);
+
+    final notes = [
+      if (_showStaffNote(state))
+        'Staff selection is a request, not a guarantee. If your chosen staff '
+            'member is available at your booked time, they will serve you; '
+            'otherwise another available staff member will.',
+      if (buffer > 0)
+        'Each time slot includes a $buffer min buffer for preparation and '
+            'clean-up between appointments.',
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(3.5.w),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight,
+        borderRadius: BorderRadius.circular(12.sp),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.info_outline_rounded,
+                size: 16.sp,
+                color: AppColors.primary,
+              ),
+              SizedBox(width: 2.w),
+              Text(
+                'Please note',
+                style: textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+          for (final note in notes) ...[
+            SizedBox(height: 1.h),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '•  ',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    note,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

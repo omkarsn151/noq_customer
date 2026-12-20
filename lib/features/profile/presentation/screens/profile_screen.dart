@@ -82,12 +82,13 @@ class _ProfileView extends StatelessWidget {
                 ],
               ),
               gap,
-              const ProfileSectionCard(
+              ProfileSectionCard(
                 title: 'Preferences',
                 items: [
                   ProfileMenuItem(
                     icon: Icons.notifications_none_rounded,
                     label: 'Notifications',
+                    onTap: () => context.push('/notifications'),
                   ),
                 ],
               ),

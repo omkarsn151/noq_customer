@@ -6,6 +6,17 @@ import 'package:noq/core/services/secure_storage_service.dart';
 import 'api_endpoints.dart';
 import 'api_exception.dart';
 
+/// Returns [data] with its `refresh_token` replaced by [refreshToken], for retrying a request
+/// after a refresh rotated the token. Anything else is returned unchanged.
+@visibleForTesting
+Object? withRefreshToken(Object? data, String? refreshToken) {
+  if (refreshToken == null || refreshToken.isEmpty) return data;
+  if (data is Map && data.containsKey('refresh_token')) {
+    return {...data, 'refresh_token': refreshToken};
+  }
+  return data;
+}
+
 class DioClient {
   DioClient._internal() {
     _dio = Dio(
@@ -40,6 +51,12 @@ class DioClient {
               final newAccessToken = await _refreshAccessToken();
               error.requestOptions.extra['__retried'] = true;
               error.requestOptions.headers['Authorization'] = 'Bearer $newAccessToken';
+              // Refreshing rotated the refresh token; a body carrying the old one (logout)
+              // would 401 again, so send the new one.
+              error.requestOptions.data = withRefreshToken(
+                error.requestOptions.data,
+                await _secureStorageService.getRefreshToken(),
+              );
               final retryResponse = await _dio.fetch(error.requestOptions);
               return handler.resolve(retryResponse);
             } catch (_) {

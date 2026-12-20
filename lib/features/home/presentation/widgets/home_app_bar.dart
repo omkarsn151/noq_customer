@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:noq/core/common/app_search_field.dart';
 import 'package:noq/features/home/bloc/home_bloc.dart';
 import 'package:noq/features/home/bloc/home_state.dart';
+import 'package:noq/features/notifications/bloc/unread_badge_cubit.dart';
 import 'package:sizer/sizer.dart';
 import 'package:noq/core/utils/app_colors.dart';
 
@@ -48,11 +49,18 @@ class HomeAppBar extends StatelessWidget {
                     ),
                     SizedBox(width: 3.w),
                     InkWell(
-                      onTap: () {},
-                      child: Icon(
-                        Icons.notifications_none_rounded,
-                        color: AppColors.background,
-                        size: 20.sp,
+                      onTap: () => context.push('/notifications'),
+                      child: BlocBuilder<UnreadBadgeCubit, int>(
+                        builder: (context, count) => Badge(
+                          isLabelVisible: count > 0,
+                          backgroundColor: AppColors.error,
+                          label: Text(count > 9 ? '9+' : '$count'),
+                          child: Icon(
+                            Icons.notifications_none_rounded,
+                            color: AppColors.background,
+                            size: 20.sp,
+                          ),
+                        ),
                       ),
                     ),
                   ],

@@ -20,6 +20,24 @@ class ApiEndpoints {
   //get-profile
   static const String getProfile = "v1/customer/auth/profile";
 
+  //logout (body: {refresh_token, fcm_token?}) — fcm_token is this phone's Firebase token; the server
+  //stops push to this device as part of the logout
+  static const String logout = "v1/customer/auth/logout";
+
+  //====================Notifications====================
+
+  //register this device for push (POST). Unregistering happens through logout.
+  static const String notificationDevices = "v1/customer/notifications/devices";
+
+  //list (GET, paginated) ; + "/{notification_id}/read" (PATCH) marks one read
+  static const String notifications = "v1/customer/notifications";
+
+  //badge count
+  static const String notificationsUnreadCount = "v1/customer/notifications/unread-count";
+
+  //mark every notification read
+  static const String notificationsReadAll = "v1/customer/notifications/read-all";
+
   //====================Uplaod====================
 
   static const String upload = "v1/uploads";

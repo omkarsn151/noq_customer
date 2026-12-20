@@ -15,6 +15,7 @@ import 'package:noq/features/categories/presentation/screens/categories_screen.d
 import 'package:noq/features/favorites/presentation/screens/favorites_screen.dart';
 import 'package:noq/features/home/presentation/screens/home_screen.dart';
 import 'package:noq/features/main_screen/main_screen.dart';
+import 'package:noq/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:noq/features/privacy/privacy_policy_screen.dart';
 import 'package:noq/features/profile/presentation/screens/profile_screen.dart';
 import 'package:noq/features/reviews/presentation/screens/reviews_screen.dart';
@@ -128,6 +129,11 @@ class AppRouter {
       GoRoute(
         path: '/favorites',
         builder: (context, state) => const FavoritesScreen(),
+      ),
+
+      GoRoute(
+        path: '/notifications',
+        builder: (context, state) => const NotificationsScreen(),
       ),
 
       GoRoute(

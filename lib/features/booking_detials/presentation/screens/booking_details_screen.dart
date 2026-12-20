@@ -87,7 +87,12 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
               message: state.message,
               type: AppSnackBarType.error,
             );
-            context.pop();
+            // Opened from a notification on a cold start there is nothing to pop back to.
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/bookings');
+            }
           }
         },
         builder: (context, state) => _buildScaffold(state),

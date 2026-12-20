@@ -1,0 +1,75 @@
+import 'package:noq/core/api/api_endpoints.dart';
+import 'package:noq/core/api/dio_client.dart';
+import 'package:noq/features/notifications/data/notification_results.dart';
+
+class NotificationsRepository {
+  static const int defaultPageSize = 20;
+
+  /// The server rejects larger pages with 422.
+  static const int maxPageSize = 100;
+
+  final DioClient _dioClient;
+
+  NotificationsRepository({DioClient? dioClient}) : _dioClient = dioClient ?? DioClient();
+
+  //====================Feed====================
+
+  /// One page of the feed, newest first. Empty and past-the-end pages are a normal
+  /// result with no items, never an error.
+  Future<NotificationsPage> getNotifications({
+    int page = 1,
+    int pageSize = defaultPageSize,
+  }) async {
+    final response = await _dioClient.get(
+      ApiEndpoints.notifications,
+      queryParameters: {
+        'page': page < 1 ? 1 : page,
+        'page_size': pageSize.clamp(1, maxPageSize),
+      },
+    );
+    // Keeps the whole envelope: pagination and unread_count live on `meta`.
+    return NotificationsPage.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  /// The unread total for this app, for the bell.
+  Future<int> getUnreadCount() async {
+    final response = await _dioClient.get(ApiEndpoints.notificationsUnreadCount);
+    final data = response.data['data'] as Map<String, dynamic>? ?? const {};
+    return (data['unread_count'] as num? ?? 0).toInt();
+  }
+
+  /// Marks one notification read. Idempotent. An id outside this feed throws an
+  /// `ApiException` with code `NOTIFICATION_NOT_FOUND`.
+  Future<MarkReadResult> markRead(String id) async {
+    final response = await _dioClient.patch('${ApiEndpoints.notifications}/$id/read');
+    return MarkReadResult.fromJson(response.data['data'] as Map<String, dynamic>);
+  }
+
+  /// Marks every notification in this app's feed read.
+  Future<ReadAllResult> markAllRead() async {
+    final response = await _dioClient.post(ApiEndpoints.notificationsReadAll);
+    return ReadAllResult.fromJson(response.data['data'] as Map<String, dynamic>);
+  }
+
+  //====================Devices====================
+
+  /// Registers this install for push. An upsert: repeating it is expected and free.
+  /// The server answers 201 for both first registration and repeats. There is no
+  /// unregister call: logout sends the token and the server removes the device.
+  Future<void> registerDevice({
+    required String target,
+    String targetType = 'token',
+    required String platform,
+    String? appVersion,
+  }) async {
+    await _dioClient.post(
+      ApiEndpoints.notificationDevices,
+      data: {
+        'target': target,
+        'target_type': targetType,
+        'platform': platform,
+        'app_version': ?appVersion,
+      },
+    );
+  }
+}

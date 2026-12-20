@@ -1,5 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:noq/core/services/notifications/push_message_handler.dart';
+import 'package:noq/core/services/notifications/push_token_service.dart';
+import 'package:noq/features/notifications/bloc/unread_badge_cubit.dart';
 import 'package:sizer/sizer.dart';
 import 'package:go_router/go_router.dart';
 import 'package:noq/core/common/app_appbar.dart';
@@ -66,7 +71,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         body: BlocListener<RegisterBloc, RegisterState>(
           listener: (context, state) {
             if (state is RegisterSuccess) {
+              unawaited(PushTokenService().registerCurrentDevice());
+              unawaited(context.read<UnreadBadgeCubit>().refresh());
               context.go('/home');
+              // A notification tapped before signing in opens now.
+              PushMessageHandler().consumePendingTapAfterFrame();
             } else if (state is RegisterFailure) {
               AppSnackbar.error(context, state.message);
             }

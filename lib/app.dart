@@ -1,5 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:noq/core/auth/auth_session.dart';
+import 'package:noq/core/services/notifications/push_message_handler.dart';
+import 'package:noq/core/services/notifications/push_token_service.dart';
+import 'package:noq/core/services/secure_storage_service.dart';
+import 'package:noq/features/notifications/bloc/notifications_event.dart';
+import 'package:noq/features/notifications/bloc/notifications_bloc.dart';
+import 'package:noq/features/notifications/bloc/unread_badge_cubit.dart';
+import 'package:noq/features/notifications/repository/notifications_repository.dart';
 import 'package:sizer/sizer.dart';
 import 'package:noq/core/router/app_router.dart';
 import 'package:noq/core/themes/app_theme.dart';
@@ -39,13 +49,71 @@ import 'package:noq/features/service_list/repository/service_list_repository.dar
 import 'package:noq/features/slot/bloc/slot_bloc.dart';
 import 'package:noq/features/slot/repository/slot_repository.dart';
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  late final AppLifecycleListener _lifecycleListener;
+
+  // Owned here rather than created by providers, so code without a BuildContext
+  // (logout, and the push handler later) can reach them.
+  final _notificationsRepository = NotificationsRepository();
+  late final UnreadBadgeCubit _badge = UnreadBadgeCubit(_notificationsRepository);
+  late final NotificationsBloc _feed = NotificationsBloc(_notificationsRepository, _badge);
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycleListener = AppLifecycleListener(onResume: _onAppResumed);
+    AuthSession.registerLogoutHandler(_onLoggedOut);
+    // The push handler has no BuildContext; it reaches the badge and feed through this.
+    PushMessageHandler().attach(badge: _badge, feed: _feed);
+  }
+
+  @override
+  void dispose() {
+    PushMessageHandler().detach();
+    _lifecycleListener.dispose();
+    _feed.close();
+    _badge.close();
+    super.dispose();
+  }
+
+  /// Runs every time the app returns to the foreground.
+  void _onAppResumed() {
+    // Re-register for push: cheap (server upserts) and repairs any failed registration.
+    unawaited(PushTokenService().registerCurrentDevice());
+    unawaited(_refreshBadgeIfLoggedIn());
+  }
+
+  /// The server is always right about the count; re-read it after time away.
+  Future<void> _refreshBadgeIfLoggedIn() async {
+    // Without a session the call would 401 and trigger a forced logout.
+    final accessToken = await SecureStorageService().getAccessToken();
+    if (accessToken == null || accessToken.isEmpty) return;
+    // Read state may have changed on another device; reload an open list silently.
+    _feed.add(const NotificationsPushReceived());
+    await _badge.refresh();
+  }
+
+  /// Forget this account's notifications so the next person never sees them.
+  void _onLoggedOut() {
+    _badge.clear();
+    _feed.add(const NotificationsReset());
+    PushMessageHandler().clearSession();
+    AppRouter.router.go('/login');
+  }
 
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
+        BlocProvider<UnreadBadgeCubit>.value(value: _badge),
+        BlocProvider<NotificationsBloc>.value(value: _feed),
         BlocProvider<RequestOtpBloc>(
           create: (_) => RequestOtpBloc(RequestOtpRepository()),
         ),

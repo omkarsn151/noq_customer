@@ -7,6 +7,9 @@ import 'package:go_router/go_router.dart';
 import 'package:noq/core/common/app_appbar.dart';
 import 'package:noq/core/common/app_button.dart';
 import 'package:noq/core/common/app_snackbar.dart';
+import 'package:noq/core/services/notifications/push_message_handler.dart';
+import 'package:noq/core/services/notifications/push_token_service.dart';
+import 'package:noq/features/notifications/bloc/unread_badge_cubit.dart';
 import 'package:noq/features/auth/request_otp/bloc/request_otp_bloc.dart';
 import 'package:noq/features/auth/request_otp/bloc/request_otp_event.dart';
 import 'package:noq/features/auth/request_otp/bloc/request_otp_state.dart';
@@ -92,10 +95,14 @@ class _OtpVerificationScrenState extends State<OtpVerificationScren> {
           BlocListener<VerifyOtpBloc, VerifyOtpState>(
             listener: (context, state) {
               if (state is VerifyOtpSuccess) {
+                unawaited(PushTokenService().registerCurrentDevice());
+                unawaited(context.read<UnreadBadgeCubit>().refresh());
                 if (!state.isProfileComplete) {
                   context.go('/register');
                 } else {
                   context.go('/home');
+                  // A notification tapped while logged out opens now.
+                  PushMessageHandler().consumePendingTapAfterFrame();
                 }
               } else if (state is VerifyOtpFailure) {
                 AppSnackbar.error(context, state.message);

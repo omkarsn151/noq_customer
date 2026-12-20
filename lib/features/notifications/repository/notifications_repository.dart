@@ -38,13 +38,6 @@ class NotificationsRepository {
     return (data['unread_count'] as num? ?? 0).toInt();
   }
 
-  /// Marks one notification read. Idempotent. An id outside this feed throws an
-  /// `ApiException` with code `NOTIFICATION_NOT_FOUND`.
-  Future<MarkReadResult> markRead(String id) async {
-    final response = await _dioClient.patch('${ApiEndpoints.notifications}/$id/read');
-    return MarkReadResult.fromJson(response.data['data'] as Map<String, dynamic>);
-  }
-
   /// Marks every notification in this app's feed read.
   Future<ReadAllResult> markAllRead() async {
     final response = await _dioClient.post(ApiEndpoints.notificationsReadAll);

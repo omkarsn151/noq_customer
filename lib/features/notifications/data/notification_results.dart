@@ -25,25 +25,6 @@ class NotificationsPage {
   }
 }
 
-/// `PATCH …/{id}/read` result. [unreadCount] is the new badge number.
-class MarkReadResult {
-  final String id;
-  final DateTime? readAt;
-  final int unreadCount;
-
-  const MarkReadResult({required this.id, required this.unreadCount, this.readAt});
-
-  /// Reads the envelope's `data`.
-  factory MarkReadResult.fromJson(Map<String, dynamic> json) {
-    final readAt = json['read_at'];
-    return MarkReadResult(
-      id: json['id'] as String? ?? '',
-      readAt: readAt is String ? DateTime.tryParse(readAt)?.toLocal() : null,
-      unreadCount: (json['unread_count'] as num? ?? 0).toInt(),
-    );
-  }
-}
-
 /// `POST …/read-all` result. `marked: 0` is a normal success (everything was already read).
 class ReadAllResult {
   final int marked;

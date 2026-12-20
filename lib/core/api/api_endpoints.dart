@@ -29,7 +29,7 @@ class ApiEndpoints {
   //register this device for push (POST). Unregistering happens through logout.
   static const String notificationDevices = "v1/customer/notifications/devices";
 
-  //list (GET, paginated) ; + "/{notification_id}/read" (PATCH) marks one read
+  //list (GET, paginated)
   static const String notifications = "v1/customer/notifications";
 
   //badge count

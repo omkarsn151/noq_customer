@@ -7,7 +7,7 @@ abstract class NotificationsEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-/// The notification screen opened: loads page 1 (shimmer only when nothing is loaded yet).
+/// The notification screen opened: loads page 1.
 class NotificationsStarted extends NotificationsEvent {
   const NotificationsStarted();
 }
@@ -22,17 +22,7 @@ class NotificationsNextPageRequested extends NotificationsEvent {
   const NotificationsNextPageRequested();
 }
 
-/// Marks one notification read (a row tap or a push tap). The row may not be loaded.
-class NotificationMarkedRead extends NotificationsEvent {
-  final String id;
-
-  const NotificationMarkedRead(this.id);
-
-  @override
-  List<Object?> get props => [id];
-}
-
-/// "Mark all read".
+/// The feed was viewed: marks everything read on the server, leaving the rows on screen as they are.
 class NotificationsMarkAllRead extends NotificationsEvent {
   const NotificationsMarkAllRead();
 }

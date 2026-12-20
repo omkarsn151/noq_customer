@@ -34,62 +34,40 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   void _refresh() => context.read<NotificationsBloc>().add(const NotificationsRefreshed());
 
-  void _onTap(AppNotification notification) {
-    context.read<NotificationsBloc>().add(NotificationMarkedRead(notification.id));
-    openNotificationLink(notification.link);
-  }
+  void _onTap(AppNotification notification) => openNotificationLink(notification.link);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppAppBar(title: 'Notifications', actions: const [_MarkAllReadButton()]),
-      body: BlocConsumer<NotificationsBloc, NotificationsState>(
-        // Errors while rows are on screen (refresh or next page) are a snackbar, not a page.
+      appBar: const AppAppBar(title: 'Notifications'),
+      body: BlocListener<NotificationsBloc, NotificationsState>(
+        // Viewing the feed marks it read on the server when new rows land and the
+        // server still counts unread ones. The rows on screen are left as they are.
         listenWhen: (previous, current) =>
-            current.message.isNotEmpty &&
-            current.message != previous.message &&
-            current.items.isNotEmpty,
-        listener: (context, state) => AppSnackbar.error(context, state.message),
-        builder: (context, state) {
-          switch (state.status) {
-            case NotificationsStatus.initial:
-            case NotificationsStatus.loading:
-              return const NotificationsLoadingWidget();
-            case NotificationsStatus.failure:
-              return _NotificationsMessage(message: state.message, onRetry: _refresh);
-            case NotificationsStatus.success:
-              if (state.items.isEmpty) return _NotificationsEmpty(onRefresh: _refresh);
-              return _NotificationsList(state: state, onRefresh: _refresh, onTap: _onTap);
-          }
-        },
-      ),
-    );
-  }
-}
-
-class _MarkAllReadButton extends StatelessWidget {
-  const _MarkAllReadButton();
-
-  @override
-  Widget build(BuildContext context) {
-    final badge = context.watch<UnreadBadgeCubit>().state;
-    final hasUnreadRow = context.select<NotificationsBloc, bool>(
-      (bloc) => bloc.state.items.any((n) => !n.isRead),
-    );
-    final enabled = badge > 0 || hasUnreadRow;
-
-    return Padding(
-      padding: EdgeInsets.only(right: 2.w),
-      child: TextButton(
-        onPressed: enabled
-            ? () => context.read<NotificationsBloc>().add(const NotificationsMarkAllRead())
-            : null,
-        child: Text(
-          'Mark all read',
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: enabled ? AppColors.primary : AppColors.border,
-                fontWeight: FontWeight.w600,
-              ),
+            current.status == NotificationsStatus.success &&
+            current.items != previous.items &&
+            context.read<UnreadBadgeCubit>().state > 0,
+        listener: (context, state) =>
+            context.read<NotificationsBloc>().add(const NotificationsMarkAllRead()),
+        child: BlocConsumer<NotificationsBloc, NotificationsState>(
+          // Errors while rows are on screen (refresh or next page) are a snackbar, not a page.
+          listenWhen: (previous, current) =>
+              current.message.isNotEmpty &&
+              current.message != previous.message &&
+              current.items.isNotEmpty,
+          listener: (context, state) => AppSnackbar.error(context, state.message),
+          builder: (context, state) {
+            switch (state.status) {
+              case NotificationsStatus.initial:
+              case NotificationsStatus.loading:
+                return const NotificationsLoadingWidget();
+              case NotificationsStatus.failure:
+                return _NotificationsMessage(message: state.message, onRetry: _refresh);
+              case NotificationsStatus.success:
+                if (state.items.isEmpty) return _NotificationsEmpty(onRefresh: _refresh);
+                return _NotificationsList(state: state, onRefresh: _refresh, onTap: _onTap);
+            }
+          },
         ),
       ),
     );

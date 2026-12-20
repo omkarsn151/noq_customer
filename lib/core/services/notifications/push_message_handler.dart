@@ -23,7 +23,7 @@ typedef ShowLocalNotification = Future<void> Function({
 /// Reacts to pushes in every app state.
 ///
 /// - Foreground: Android draws nothing, so this draws it, updates the badge and refreshes the feed.
-/// - Background tap / local notification tap: marks read and navigates.
+/// - Background tap / local notification tap: navigates.
 /// - Cold start: the tap is queued ([setLaunchTap]) and replayed by [consumePendingTap] once the
 ///   session is restored and the first screen is up. Navigating earlier lands on home.
 /// - Logged out: pushes are ignored; a tap is queued and replayed after login.
@@ -153,12 +153,6 @@ class PushMessageHandler {
         _pendingTap = data;
         _goToLogin();
         return;
-      }
-
-      final notificationId = data['notification_id']?.toString();
-      if (notificationId != null && notificationId.isNotEmpty) {
-        // Fire and forget: the bloc calls the server and updates the badge, never blocking navigation.
-        _feed?.add(NotificationMarkedRead(notificationId));
       }
 
       _openRoute(
